@@ -1,4 +1,5 @@
 ﻿using PBL3.Business;
+using PBL3.DataBase;
 using System.Net;
 using System.Net.Mail;
 
@@ -157,19 +158,33 @@ namespace PBL3
             error = string.Empty;
             try
             {
+                string smtpHost = DbHelper.GetAppSetting("SmtpHost") ?? string.Empty;
+                int smtpPort = int.TryParse(DbHelper.GetAppSetting("SmtpPort"), out int parsedPort) ? parsedPort : 2525;
+                string smtpUser = DbHelper.GetAppSetting("SmtpUser") ?? string.Empty;
+                string smtpPass = DbHelper.GetAppSetting("SmtpPass") ?? string.Empty;
+                string smtpFrom = DbHelper.GetAppSetting("SmtpFromEmail") ?? "admin@example.com";
+
+                if (string.IsNullOrWhiteSpace(smtpHost) ||
+                    string.IsNullOrWhiteSpace(smtpUser) || smtpUser == "YOUR_SMTP_USER" ||
+                    string.IsNullOrWhiteSpace(smtpPass) || smtpPass == "YOUR_SMTP_PASS")
+                {
+                    error = "Chưa cấu hình thông tin SMTP trong DataBase/App.config.";
+                    return false;
+                }
+
                 Random rand = new Random();
                 _currentOtp = rand.Next(100000, 999999).ToString();
                 _otpExpireAt = DateTime.Now.AddMinutes(5);
 
-                using var client = new SmtpClient("sandbox.smtp.mailtrap.io", 2525)
+                using var client = new SmtpClient(smtpHost, smtpPort)
                 {
-                    Credentials = new NetworkCredential("f50cc688cb17f7", "603792ce63be31"),
+                    Credentials = new NetworkCredential(smtpUser, smtpPass),
                     EnableSsl = true
                 };
 
                 MailMessage mail = new MailMessage
                 {
-                    From = new MailAddress("admin@gmail.com", "Hệ quản lí cửa hàng thức ăn nhanh"),
+                    From = new MailAddress(smtpFrom, "Hệ quản lí cửa hàng thức ăn nhanh"),
                     Subject = "[Admin] Mã xác nhận khôi phục mật khẩu",
                     Body = $@"Chào bạn,
 

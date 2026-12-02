@@ -32,6 +32,25 @@ namespace PBL3.DataBase
             throw new InvalidOperationException("Không tìm thấy connection string 'QL_FASTFOOD'. Vui lòng kiểm tra DataBase/App.config.");
         }
 
+        public static string? GetAppSetting(string key)
+        {
+            string? fromDefault = ConfigurationManager.AppSettings[key];
+            if (!string.IsNullOrWhiteSpace(fromDefault))
+            {
+                return fromDefault;
+            }
+
+            string dataBaseConfigPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "DataBase", "App.config");
+            if (File.Exists(dataBaseConfigPath))
+            {
+                ExeConfigurationFileMap map = new ExeConfigurationFileMap { ExeConfigFilename = dataBaseConfigPath };
+                Configuration cfg = ConfigurationManager.OpenMappedExeConfiguration(map, ConfigurationUserLevel.None);
+                return cfg.AppSettings.Settings[key]?.Value;
+            }
+
+            return null;
+        }
+
         public static SqlConnection GetConnection()
         {
             return new SqlConnection(_connStr);
